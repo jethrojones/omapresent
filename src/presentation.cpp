@@ -1431,9 +1431,15 @@ void Presentation::adoptState(const QString &role, const QJsonObject &state) {
         // A follower's page scrolls natively under the pointer too. That is a
         // scroll like any other, so it becomes the talk's position; otherwise
         // the next reveal would send this window back to where the master is.
-        // A follower landing a pixel off where it was sent is only an echo.
+        // Only a scroll the renderer marks as made by hand counts. A follower
+        // reporting where it stopped after being sent somewhere is an echo,
+        // and it can be far from where it was sent: the audience page has no
+        // notes, so a slide that scrolls in the presenter window often cannot
+        // scroll at all there. Taking that as a scroll pulled the presenter
+        // back to the top every time the speaker scrolled down the notes.
         constexpr qreal echo = 0.002;
         if (role != previewRole && sameSlide
+            && state.value(QStringLiteral("userScroll")).toBool()
             && qAbs(view.applied.scrollFraction - sentScroll) > echo) {
             d->nav.setScrollFraction(view.applied.scrollFraction);
             for (const QString &other : {audienceRole, presenterRole}) {

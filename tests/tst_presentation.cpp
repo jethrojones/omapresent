@@ -1249,7 +1249,7 @@ private slots:
         QSignalSpy scripts(&presentation, &Presentation::runInView);
         presentation.audienceHost()->state(QStringLiteral(
             "{\"slideIndex\":0,\"slideCount\":2,\"fragment\":0,\"fragmentCount\":5,"
-            "\"scrollFraction\":0.5}"));
+            "\"scrollFraction\":0.5,\"userScroll\":true}"));
 
         // The presenter follows the audience to the same place.
         bool presenterFollowed = false;
@@ -1273,10 +1273,47 @@ private slots:
         scripts.clear();
         presentation.audienceHost()->state(QStringLiteral(
             "{\"slideIndex\":0,\"slideCount\":2,\"fragment\":1,\"fragmentCount\":5,"
-            "\"scrollFraction\":0.5004}"));
+            "\"scrollFraction\":0.5004,\"userScroll\":true}"));
         for (const QList<QVariant> &emission : scripts)
             QVERIFY2(!emission.at(1).toString().contains(QStringLiteral("setScroll")),
                      qPrintable(emission.at(1).toString()));
+    }
+
+    void scrollingTheNotesIsNotUndoneByAnAudienceThatCannotScroll() {
+        // The presenter page carries the speaker notes under the slide, so it
+        // can be taller than the audience page. A slide that fits the audience
+        // screen then scrolls only in the presenter window. The audience is
+        // sent the same fraction, cannot move, and reports 0. That report was
+        // taken for a scroll and sent the presenter back to the top, so the
+        // rest of the notes could never be read.
+        Presentation presentation;
+        presentation.setEnvironmentPreferences(false, false);
+        presentation.setDeck(plainDeck(2));
+        const QString audience = QStringLiteral("audience");
+        const QString presenter = QStringLiteral("presenter");
+        presentation.viewReady(audience);
+        presentation.viewReady(presenter);
+        const QString top = QStringLiteral(
+            "{\"slideIndex\":0,\"slideCount\":2,\"fragment\":0,\"fragmentCount\":0,"
+            "\"scrollFraction\":0,\"scrollable\":%1}");
+        presentation.presenterHost()->state(top.arg(QStringLiteral("true")));
+        presentation.audienceHost()->state(top.arg(QStringLiteral("false")));
+
+        QSignalSpy scripts(&presentation, &Presentation::runInView);
+        // Down arrow in the presenter window: its page scrolls and says so.
+        presentation.presenterHost()->state(QStringLiteral(
+            "{\"slideIndex\":0,\"slideCount\":2,\"fragment\":0,\"fragmentCount\":0,"
+            "\"scrollFraction\":0.6,\"scrollable\":true,\"userScroll\":false}"));
+        // The audience was sent there, could not go, and answers from the top.
+        presentation.audienceHost()->state(QStringLiteral(
+            "{\"slideIndex\":0,\"slideCount\":2,\"fragment\":0,\"fragmentCount\":0,"
+            "\"scrollFraction\":0,\"scrollable\":false,\"userScroll\":false}"));
+
+        for (const QList<QVariant> &emission : scripts) {
+            if (emission.at(0).toString() == presenter)
+                QVERIFY2(!emission.at(1).toString().contains(QStringLiteral("setScroll")),
+                         qPrintable(emission.at(1).toString()));
+        }
     }
 
     void theStartCommentDescribesWhatStartDoes() {

@@ -182,7 +182,7 @@ function restoreRevealState(snapshot) {
     fragment = Math.max(0, Math.min(parseSlide(slides[currentSlide]?.markdown ?? "").fragmentCount, snapshot.fragment));
     const scroller = currentScroller();
     if (scroller) {
-        scroller.scrollTop = snapshot.scrollTop;
+        placeScroll(scroller, snapshot.scrollTop);
         scrollPositions.set(currentSlide, snapshot.scrollTop);
     }
     updateFragments();
@@ -914,7 +914,7 @@ function renderCurrent() {
             return;
         const scroller = currentScroller();
         if (scroller)
-            scroller.scrollTop = scrollPositions.get(currentSlide) ?? 0;
+            placeScroll(scroller, scrollPositions.get(currentSlide) ?? 0);
         scheduleFitUpdate();
     });
     renderOverlays();
@@ -964,6 +964,16 @@ function currentFragmentCount() {
     return root.querySelectorAll(`.op-slide[data-slide-index="${currentSlide}"] .op-fragment`).length || parseSlide(slides[currentSlide]?.markdown ?? "").fragmentCount;
 }
 
+// Where this file last put the current slide's scroll. Every scroll raises a
+// `scroll` event, ours included; one that lands anywhere else was made by the
+// person at the pointer, and only that kind may move the talk (see emitState).
+let placedScrollTop = 0;
+
+function placeScroll(scroller, top) {
+    scroller.scrollTop = top;
+    placedScrollTop = scroller.scrollTop;
+}
+
 function saveScroll() {
     const scroller = currentScroller();
     if (scroller)
@@ -1004,8 +1014,13 @@ function stateObject() {
     };
 }
 
-function emitState() {
+// `userScroll` is true only for a scroll made on this page by wheel, trackpad
+// or scrollbar. The host needs the difference: the audience page has no notes,
+// so it often cannot scroll as far as the presenter page it is mirroring, and
+// its report of where it stopped is not a request to move the talk there.
+function emitState(userScroll = false) {
     const state = stateObject();
+    state.userScroll = userScroll;
     if (typeof api.onState === "function") {
         try {
             api.onState(state);
@@ -1126,7 +1141,7 @@ function gotoSlide(index, resetFragments) {
             renderCurrent();
             const scroller = currentScroller();
             if (scroller)
-                scroller.scrollTop = rebasedScrollTop;
+                placeScroll(scroller, rebasedScrollTop);
             recallSnapshot.scrollTop = rebasedScrollTop;
         } else {
             recallSnapshot = captureCurrentRevealState();
@@ -1210,7 +1225,7 @@ const api = {
         const scroller = currentScroller();
         if (!scroller)
             return;
-        scroller.scrollTop += Number(deltaPixels) || 0;
+        placeScroll(scroller, scroller.scrollTop + (Number(deltaPixels) || 0));
         scrollPositions.set(currentSlide, scroller.scrollTop);
         emitState();
     },
@@ -1218,7 +1233,7 @@ const api = {
         const scroller = currentScroller();
         if (!scroller)
             return;
-        scroller.scrollTop = scrollTopForFraction(scroller.scrollHeight, scroller.clientHeight, fractionValue);
+        placeScroll(scroller, scrollTopForFraction(scroller.scrollHeight, scroller.clientHeight, fractionValue));
         scrollPositions.set(currentSlide, scroller.scrollTop);
         emitState();
     },
@@ -1338,7 +1353,7 @@ root.addEventListener("scroll", event => {
     if (!event.target.classList?.contains("op-scroll"))
         return;
     scrollPositions.set(currentSlide, event.target.scrollTop);
-    emitState();
+    emitState(Math.abs(event.target.scrollTop - placedScrollTop) >= 1);
 }, true);
 window.addEventListener("resize", scheduleFitUpdate);
 window.addEventListener("beforeprint", preparePrintPageHeights);

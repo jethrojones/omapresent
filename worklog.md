@@ -2868,3 +2868,25 @@ to the address with macOS Vision.
 **Next:** Look at it on the real presenter window and scan it with a phone.
 **NEEDS:** No pixels of the real window were captured. With one screen there
 is no presenter window, so the code is not shown there.
+
+### 2026-11-30 15:53 PT — claude (claude-fable-5-2)
+**Task:** Speaker notes cannot be scrolled in the presenter window (reported on Jethro-MBP)
+**Did:** The presenter page shows the notes under the slide, so it is often
+taller than the audience page. When the speaker scrolled it, the audience was
+sent the same fraction, could not move, and reported 0. Since `b2f9bd2` a
+follower's differing scroll report was taken as a scroll made in that window,
+so the talk went back to 0 and the presenter snapped to the top. The renderer
+now marks a state `userScroll: true` only for a scroll event that lands away
+from where the API last placed the page, and `Presentation::adoptState` adopts
+a follower's scroll only when that is set. `docs/renderer-contract.md` records
+the added member.
+**Tests:** `tst_presentation.cpp` gains
+`scrollingTheNotesIsNotUndoneByAnAudienceThatCannotScroll`; the existing
+audience-scroll case now sends `userScroll`. `tests/renderer` gains "only a
+scroll made by hand is reported as userScroll". Each fails with its half of
+the fix removed. `./bin/build && ./bin/test` pass on ombee (611 C++ checks,
+renderer 68 pass, 1 skipped).
+**Next:** Install on Jethro-MBP (`git pull && ./bin/install`) and scroll a
+slide with long notes in the real presenter window.
+**NEEDS:** Built and tested on Linux only. Not run on the Mac; ombee's SSH key
+was refused there.

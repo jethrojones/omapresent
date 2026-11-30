@@ -110,6 +110,12 @@ if (fixtureParams.get("metrics") === "recall") {
     ];
     globalThis.omapresentFixture.slides = recallDeck;
 }
+if (fixtureParams.get("metrics") === "user-scroll") {
+    const bullets = Array.from({ length: 48 }, (_, index) => `- Point ${index + 1}`).join("\n");
+    globalThis.omapresentFixture.slides = [
+        { index: 0, markdown: `## A long slide\n\n${bullets}`, recallKey: "", skip: false },
+    ];
+}
 if (fixtureParams.get("metrics") === "heading-fragments") {
     globalThis.omapresentFixture.slides = [
         {
@@ -202,6 +208,37 @@ globalThis.addEventListener("load", () => setTimeout(() => {
             steps.push(snapshotFragments());
         }
         document.body.dataset.headingFragmentOrder = steps.join(";");
+    }
+    if (fixtureParams.get("metrics") === "user-scroll") {
+        // A scroll the host asks for and a scroll made by hand both raise a
+        // `scroll` event. Only the second may be reported as `userScroll`.
+        // Headless Chromium under a virtual-time budget delivers no scroll
+        // events, so the event the browser would raise is dispatched here.
+        const states = [];
+        const markedUser = () => String(states.some(state => state.userScroll));
+        globalThis.omapresent.onState = state => states.push(state);
+        globalThis.omapresent.goto(0);
+        setTimeout(() => {
+            const scroller = document.querySelector(".op-scroll");
+            const scrolled = () => scroller.dispatchEvent(new Event("scroll"));
+            states.length = 0;
+            globalThis.omapresent.setScroll(0.5);
+            scrolled();
+            globalThis.omapresent.scrollBy(40);
+            scrolled();
+            document.body.dataset.hostScrollStates = String(states.length);
+            document.body.dataset.hostScrollMoved = String((states.at(-1)?.scrollFraction ?? 0) > 0.4);
+            document.body.dataset.hostScrollMarkedUser = markedUser();
+            states.length = 0;
+            // What a wheel does: the page moves without the API.
+            scroller.scrollTop += 200;
+            scrolled();
+            document.body.dataset.handScrollMarkedUser = markedUser();
+            states.length = 0;
+            globalThis.omapresent.setScroll(0.1);
+            scrolled();
+            document.body.dataset.laterHostScrollMarkedUser = markedUser();
+        }, 100);
     }
     if (fixtureParams.get("metrics") === "recall") {
         const recallStates = [];

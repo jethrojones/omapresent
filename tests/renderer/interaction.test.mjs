@@ -105,6 +105,20 @@ test("recall overlays preserve all fragments and restore moved underlying state 
     assert.ok(Number(attribute(html, "data-recall-after-state-count")) >= 4);
 });
 
+test("only a scroll made by hand is reported as userScroll", {
+    skip: !(await hasChromium()),
+}, async () => {
+    const html = await fixtureDomUntil(
+        "?metrics=user-scroll",
+        value => attribute(value, "data-later-host-scroll-marked-user") !== "",
+    );
+    assert.ok(Number(attribute(html, "data-host-scroll-states")) >= 4);
+    assert.equal(attribute(html, "data-host-scroll-moved"), "true");
+    assert.equal(attribute(html, "data-host-scroll-marked-user"), "false");
+    assert.equal(attribute(html, "data-hand-scroll-marked-user"), "true");
+    assert.equal(attribute(html, "data-later-host-scroll-marked-user"), "false");
+});
+
 test("remote video sources do not enter the DOM until play", {
     skip: !(await hasChromium()),
 }, async () => {

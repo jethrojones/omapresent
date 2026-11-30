@@ -90,8 +90,13 @@ every state change with:
   "scrollFraction": 0.0, "scrollable": true, "recall": "",
   "blank": "", "overview": false, "heading": "Where we are",
   "notesHtml": "<p>...</p>", "nextSlideHtml": "<section>...</section>",
-  "recallKeys": ["q", "1"], "mediaCount": 0 }
+  "recallKeys": ["q", "1"], "mediaCount": 0, "userScroll": false }
 ```
+
+`userScroll` is true only on the state sent for a scroll the person made on
+that page (wheel, trackpad, scrollbar). It is false for `scrollBy`, `setScroll`
+and every other change. The host moves the talk to a follower window's scroll
+position only when it is true.
 
 ### `omapresentHost.embedBase(callback)` — added for T34
 
