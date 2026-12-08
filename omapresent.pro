@@ -25,6 +25,7 @@ HEADERS += \
     src/publisher.h \
     src/embedserver.h \
     src/renderhost.h \
+    src/mediascheme.h \
     src/settings.h \
     src/webbundle.h \
     src/presentation.h \
@@ -45,6 +46,7 @@ SOURCES += \
     src/publisher.cpp \
     src/embedserver.cpp \
     src/renderhost.cpp \
+    src/mediascheme.cpp \
     src/settings.cpp \
     src/webbundle.cpp \
     src/presentation.cpp \

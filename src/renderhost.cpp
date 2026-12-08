@@ -1,6 +1,7 @@
 #include "renderhost.h"
 
 #include "embedserver.h"
+#include "mediascheme.h"
 #include <QDebug>
 #include <QFile>
 #include <QJsonArray>
@@ -51,8 +52,13 @@ QJsonObject rendererAssets(const QString &mode, const QJsonObject &assets)
         return assets;
 
     QJsonObject result = assets;
-    for (const QString &key : assets.keys())
-        result.insert(key, imageDataUrl(assets.value(key).toString()));
+    for (const QString &key : assets.keys()) {
+        // `![[clip.mp4]]` resolves through the asset index like an image, but
+        // a video is streamed, not inlined.
+        const QString value = assets.value(key).toString();
+        const QString video = MediaScheme::urlForFile(value);
+        result.insert(key, video != value ? video : imageDataUrl(value));
+    }
     return result;
 }
 
@@ -68,6 +74,12 @@ QJsonObject rendererMedia(const QString &mode, const QJsonObject &media)
             description.insert(QStringLiteral("poster"),
                                imageDataUrl(description.value(QStringLiteral("poster"))
                                                 .toString()));
+        }
+        // The page cannot be trusted to read file: URLs (see mediascheme.h).
+        if (description.contains(QStringLiteral("cachedFile"))) {
+            description.insert(QStringLiteral("cachedFile"),
+                               MediaScheme::urlForFile(
+                                   description.value(QStringLiteral("cachedFile")).toString()));
         }
         result.insert(key, description);
     }

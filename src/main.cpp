@@ -16,6 +16,7 @@
 #include <QtWebEngineQuick>
 
 #include "backend.h"
+#include "mediascheme.h"
 #include "commandlinepolicy.h"
 #include "platform.h"
 #include "systemtheme.h"
@@ -52,6 +53,7 @@ int main(int argc, char *argv[]) {
     // The renderer is a web page, and Chromium has to be told before the
     // application object exists.
     QtWebEngineQuick::initialize();
+    MediaScheme::registerScheme();
 
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("omapresent"));
@@ -68,6 +70,8 @@ int main(int argc, char *argv[]) {
         QTextStream(stderr) << command.error << '\n' << Backend::usage();
         return 2;
     }
+
+    MediaScheme::installOnDefaultProfile(&app);
 
     Backend backend(&app);
     backend.setWebEngineReady(true);

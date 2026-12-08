@@ -23,6 +23,7 @@ SOURCES += \
     tst_videocache.cpp \
     tst_publisher.cpp \
     tst_embedserver.cpp \
+    tst_mediascheme.cpp \
     tst_presentation.cpp \
     tst_audience_video_pointer.cpp \
     tst_settings.cpp \
@@ -42,6 +43,7 @@ SOURCES += \
     ../src/embedserver.cpp \
     ../src/presentation.cpp \
     ../src/renderhost.cpp \
+    ../src/mediascheme.cpp \
     ../src/settings.cpp \
     ../src/webbundle.cpp \
     ../src/markdownhighlighter.cpp \
@@ -61,6 +63,7 @@ HEADERS += \
     ../src/embedserver.h \
     ../src/presentation.h \
     ../src/renderhost.h \
+    ../src/mediascheme.h \
     ../src/settings.h \
     ../src/webbundle.h \
     ../src/markdownhighlighter.h \

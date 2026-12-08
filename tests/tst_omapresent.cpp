@@ -28,6 +28,7 @@
 
 #include "backend.h"
 #include "markdownhighlighter.h"
+#include "mediascheme.h"
 #include "renderhost.h"
 
 namespace {
@@ -888,7 +889,8 @@ private slots:
         QVERIFY(preview.value(QStringLiteral("backgroundImage")).toString()
                     .startsWith(expectedPrefix));
         QCOMPARE(preview.value(QStringLiteral("media")).toObject().value(QStringLiteral("clip.mp4"))
-                     .toObject().value(QStringLiteral("cachedFile")).toString(), videoUrl);
+                     .toObject().value(QStringLiteral("cachedFile")).toString(),
+                 MediaScheme::urlForFile(videoUrl));
         QVERIFY(preview.value(QStringLiteral("media")).toObject().value(QStringLiteral("clip.mp4"))
                     .toObject().value(QStringLiteral("poster")).toString()
                     .startsWith(expectedPrefix));
@@ -1107,8 +1109,10 @@ private slots:
 
         const QString expectedUrl = QStringLiteral("data:image/png;base64,%1")
             .arg(QString::fromLatin1(png.toBase64()));
-        const QString expectedVideoUrl =
-            QUrl::fromLocalFile(videoPath).toString(QUrl::FullyEncoded);
+        // A window is handed the video under the app's media scheme, never as
+        // a file: URL the page may be refused (src/mediascheme.h).
+        const QString expectedVideoUrl = MediaScheme::urlForFile(
+            QUrl::fromLocalFile(videoPath).toString(QUrl::FullyEncoded));
         QVERIFY(previewSpy.constLast().constFirst().toString().contains(expectedUrl));
         QVERIFY(previewSpy.constLast().constFirst().toString().contains(expectedVideoUrl));
         const QJsonObject audienceDeck =
@@ -1152,7 +1156,8 @@ private slots:
         QCOMPARE(replacementDeck.value(QStringLiteral("media")).toObject().value(
                      QStringLiteral("clip with spaces.webm")).toObject().value(
                      QStringLiteral("cachedFile")).toString(),
-                 QUrl::fromLocalFile(replacementVideoPath).toString(QUrl::FullyEncoded));
+                 MediaScheme::urlForFile(
+                     QUrl::fromLocalFile(replacementVideoPath).toString(QUrl::FullyEncoded)));
     }
 
     void fileFreeRecoveryKeepsUntitledIdentity() {

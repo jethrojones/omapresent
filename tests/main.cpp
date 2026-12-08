@@ -6,6 +6,7 @@
 #include <QtTest>
 #include <QtWebEngineQuick>
 
+#include "mediascheme.h"
 #include "testrunner.h"
 
 QList<OmapresentSuiteFactory> &omapresentTestSuites() {
@@ -17,6 +18,7 @@ int main(int argc, char *argv[]) {
     // The audience pointer suite instantiates the production WebEngine QML
     // window. Chromium must initialize before QApplication, as in src/main.cpp.
     QtWebEngineQuick::initialize();
+    MediaScheme::registerScheme();
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("omapresent-tests"));
     QQuickStyle::setStyle(QStringLiteral("Material"));
