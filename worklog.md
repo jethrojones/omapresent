@@ -2890,3 +2890,22 @@ renderer 68 pass, 1 skipped).
 slide with long notes in the real presenter window.
 **NEEDS:** Built and tested on Linux only. Not run on the Mac; ombee's SSH key
 was refused there.
+
+### 2026-12-08 08:50 PT — root (Claude Fable 5.2)
+**Task:** Local video does not play on macOS; `![[clip.mp4]]` shows as a missing image
+**Did:** A block that is only `![[clip.mp4]]` or `![](clip.mp4)` is now a video
+(`src/renderer/deckparse.js`). Local video reaches the renderer page as
+`omapresent-media:///<path>`, streamed by a new scheme handler
+(`src/mediascheme.{h,cpp}`); `RenderHost::composeDeck` rewrites `cachedFile` and
+video entries in `assets` for every mode except `web`. Cause: on macOS the qrc:
+page is refused file: URLs ("Not allowed to load local resource"); Linux allows
+them, and images were never affected because they are inlined as data: URLs.
+**Tests:** `./bin/build && ./bin/test` pass on ombee (618 C++ checks, renderer 54).
+New `tests/tst_mediascheme.cpp` and a deckparse case. Run hidden on both ombee and
+Jethro-MBP against a real 89 s H.264 file: metadata loads and a seek to 70 s
+lands, for the bare line and for `![[…]]`. Installed on Jethro-MBP.
+`WebBundleTest::publishedSubtitleIsVisibleAndToggleableInBrowser` timed out once
+(Chromium, 15 s) and passed on the rerun.
+**Next:** Watch it play in the real windows on the Mac. Push `macos-port`.
+**NEEDS:** `docs/renderer-contract.md` still describes `cachedFile` as a file URL;
+in a window it is now an `omapresent-media:` URL.
