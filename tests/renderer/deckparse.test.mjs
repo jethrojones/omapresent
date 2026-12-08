@@ -45,6 +45,27 @@ test("classification follows the screen and notes table", () => {
     }
 });
 
+test("an embedded video reference is a video, not an image", () => {
+    // Drag-and-drop writes `![[name]]` for every file, videos included.
+    const cases = [
+        ["![[skills-and-ai-brain-vault.mp4]]", "skills-and-ai-brain-vault.mp4"],
+        ["![[media/keynote clip.mov]]", "media/keynote clip.mov"],
+        ["![[clip.webm|main]]", "clip.webm"],
+        ["![demo](clips/demo.mp4)", "clips/demo.mp4"],
+    ];
+    for (const [source, reference] of cases) {
+        const block = classifyBlock(source);
+        assert.equal(block.type, "video", source);
+        assert.equal(block.audience, true, source);
+        assert.equal(block.media.value, reference, source);
+        assert.equal(block.media.host, "local", source);
+        assert.deepEqual(block.images, [], source);
+    }
+    assert.equal(classifyBlock("![[figure.png]]").type, "image");
+    // Among other pictures it stays in the image grid, as before.
+    assert.equal(classifyBlock("![[a.png]]\n![[clip.mp4]]").type, "images");
+});
+
 test("a URL inside prose stays a speaker note", () => {
     const block = classifyBlock("Read the details at https://example.com/info before the talk.");
     assert.equal(block.type, "note");

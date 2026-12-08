@@ -147,6 +147,14 @@ function parseBareImage(line) {
     };
 }
 
+// Dropping a video on the editor inserts `![[clip.mp4]]`, the same embed an
+// image gets (spec §4.5), and Obsidian plays that form too. Alone in its block
+// it is a video, not a picture that fails to load.
+function embeddedVideoReference(line) {
+    const embed = parseObsidianImage(line) || parseMarkdownImage(line);
+    return embed && videoHostFor(embed.reference) ? embed.reference : "";
+}
+
 export function parseImageReference(line) {
     return parseObsidianImage(line) || parseMarkdownImage(line) || parseBareImage(line);
 }
@@ -218,6 +226,9 @@ export function classifyBlock(block) {
         type = "outline";
     } else if ((lines.length === 1 && isHeadingLine(lines[0])) || isSetextHeading(lines)) {
         type = "heading";
+    } else if (lines.length === 1 && embeddedVideoReference(lines[0])) {
+        media = mediaDecision(embeddedVideoReference(lines[0]));
+        type = media.kind === "video" ? "video" : "qr";
     } else if (lines.every(line => Boolean(parseImageReference(line)))) {
         images = lines.map(parseImageReference);
         type = images.length === 1 ? "image" : "images";
